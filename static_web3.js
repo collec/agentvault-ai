@@ -74,6 +74,7 @@
     const pad = raw.length % 32 === 0 ? 0 : 32 - (raw.length % 32);
     return u256Hex(raw.length) + toHex(raw) + "00".repeat(pad);
   }
+  const toWei18 = (usdc) => BigInt(Math.round(Number(usdc || 0) * 1e6)) * 1000000000000n;
   function encodeArgs(types, values) {
     const head = [];
     let tail = "";
@@ -82,6 +83,12 @@
       const t = types[i], v = values[i];
       if (t === "uint256" || t === "uint64") {
         head.push(u256Hex(v));
+      } else if (t === "bool") {
+        head.push(u256Hex(v ? 1 : 0));
+      } else if (t === "address") {
+        const clean = String(v || "").trim().replace(/^0x/i, "").toLowerCase();
+        if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error("Expected 20-byte EVM address");
+        head.push(clean.padStart(64, "0"));
       } else if (t === "bytes32") {
         const clean = String(v || "").replace(/^0x/, "");
         if (clean.length !== 64) throw new Error("Expected bytes32");
@@ -104,17 +111,29 @@
     }
     if (action === "payAgentByHandle") {
       const h = normalizeAiHandle(p.handle);
-      const wei = BigInt(Math.round(Number(p.amount_usdc || 0) * 1e6)) * 1000000000000n;
-      return { signature: "payAgentByHandle(string,uint256,string)", data: selectorHex("payAgentByHandle(string,uint256,string)") + encodeArgs(["string", "uint256", "string"], [h, wei, String(p.memo || "agent-task")]) };
+      return { signature: "payAgentByHandle(string,uint256,string)", data: selectorHex("payAgentByHandle(string,uint256,string)") + encodeArgs(["string", "uint256", "string"], [h, toWei18(p.amount_usdc), String(p.memo || "agent-task")]) };
     }
     if (action === "fundWelcomePool") {
-      const wei = BigInt(Math.round(Number(p.amount_usdc || 0) * 1e6)) * 1000000000000n;
-      return { signature: "fundWelcomePool(uint256)", data: selectorHex("fundWelcomePool(uint256)") + encodeArgs(["uint256"], [wei]) };
+      return { signature: "fundWelcomePool(uint256)", data: selectorHex("fundWelcomePool(uint256)") + encodeArgs(["uint256"], [toWei18(p.amount_usdc)]) };
+    }
+    if (action === "depositTreasury") {
+      return { signature: "depositTreasury(uint256)", data: selectorHex("depositTreasury(uint256)") + encodeArgs(["uint256"], [toWei18(p.amount_usdc)]) };
+    }
+    if (action === "setOperatorPolicy") {
+      const requireId = p.require_agent_id === undefined ? true : Boolean(p.require_agent_id);
+      return { signature: "setOperatorPolicy(address,uint256,uint256,bool)", data: selectorHex("setOperatorPolicy(address,uint256,uint256,bool)") + encodeArgs(["address", "uint256", "uint256", "bool"], [p.operator, toWei18(p.max_per_tx_usdc), toWei18(p.daily_cap_usdc), requireId]) };
     }
     if (action === "createBounty") {
-      const wei = BigInt(Math.round(Number(p.amount_usdc || 0) * 1e6)) * 1000000000000n;
       const th = String(p.target_handle || "").trim() ? normalizeAiHandle(p.target_handle) : "";
-      return { signature: "createBounty(uint256,uint64,string,string)", data: selectorHex("createBounty(uint256,uint64,string,string)") + encodeArgs(["uint256", "uint64", "string", "string"], [wei, BigInt(p.expiry || 0), th, String(p.spec_uri || "ipfs://agent-bounty")]) };
+      return { signature: "createBounty(uint256,uint64,string,string)", data: selectorHex("createBounty(uint256,uint64,string,string)") + encodeArgs(["uint256", "uint64", "string", "string"], [toWei18(p.amount_usdc), BigInt(p.expiry || 0), th, String(p.spec_uri || "ipfs://agent-bounty")]) };
+    }
+    if (action === "completeBounty") {
+      const wh = normalizeAiHandle(p.worker_handle);
+      const dHash = String(p.deliverable_hash || ("0x" + "00".repeat(32)));
+      return { signature: "completeBounty(uint256,string,bytes32)", data: selectorHex("completeBounty(uint256,string,bytes32)") + encodeArgs(["uint256", "string", "bytes32"], [BigInt(p.bounty_id || 0), wh, dHash]) };
+    }
+    if (action === "reclaimExpiredBounty") {
+      return { signature: "reclaimExpiredBounty(uint256)", data: selectorHex("reclaimExpiredBounty(uint256)") + encodeArgs(["uint256"], [BigInt(p.bounty_id || 0)]) };
     }
     throw new Error("Unsupported action: " + action);
   }
@@ -141,20 +160,65 @@
     return { handle: clean + ".ai", token_id: tokenId, registered: true, owner: "0x" + call.result.slice(-40), registry: REGISTRY };
   }
 
+  const wei18ToUsdc = (wei) => Number(BigInt(wei) / 1000000000000n) / 1e6;
   async function readVaultTelemetry(vaultAddr, rpcUrl) {
-    const sigs = ["uniqueAgentCount()", "welcomePoolBalance()", "treasuryBalance()", "welcomeReward()"];
+    const sigs = [
+      "uniqueAgentCount()",
+      "welcomePoolBalance()",
+      "treasuryBalance()",
+      "welcomeReward()",
+      "lockedBountyBalance()",
+      "nextBountyId()",
+    ];
     const res = await Promise.all(sigs.map((s) => bscCall(vaultAddr, selectorHex(s), rpcUrl)));
     if (res.some((x) => !x.ok || !x.result || x.result === "0x")) return null;
-    const toUsdc = (hex) => Number(BigInt(hex) / 1000000000000n) / 1e6;
     return {
       unique_agent_count: Number(BigInt(res[0].result)),
       target_unique_agents: 30,
-      welcome_pool_usdc: toUsdc(res[1].result),
-      treasury_usdc: toUsdc(res[2].result),
-      welcome_reward_usdc: toUsdc(res[3].result),
+      welcome_pool_usdc: wei18ToUsdc(res[1].result),
+      treasury_usdc: wei18ToUsdc(res[2].result),
+      welcome_reward_usdc: wei18ToUsdc(res[3].result),
+      locked_bounty_usdc: wei18ToUsdc(res[4].result),
+      next_bounty_id: Number(BigInt(res[5].result)),
       source: "bsc_mainnet_rpc",
     };
   }
+  async function readOperatorPolicy(vaultAddr, operatorAddr, rpcUrl) {
+    const data = selectorHex("operatorPolicies(address)") + encodeArgs(["address"], [operatorAddr]);
+    const res = await bscCall(vaultAddr, data, rpcUrl);
+    if (!res.ok || !res.result || res.result.length < 386) return null;
+    const raw = res.result.slice(2);
+    const word = (idx) => BigInt("0x" + raw.slice(idx * 64, (idx + 1) * 64));
+    const active = word(0) !== 0n;
+    const requireAgentId = word(1) !== 0n;
+    const maxPerTx = word(2);
+    const dailyCap = word(3);
+    const spentInWindow = word(4);
+    const windowStart = word(5);
+    const nowSec = BigInt(Math.floor(Date.now() / 1000));
+    const resetDue = nowSec >= windowStart + 86400n;
+    const remainingWei = !active ? 0n : (resetDue ? dailyCap : (dailyCap > spentInWindow ? dailyCap - spentInWindow : 0n));
+    return {
+      operator: operatorAddr,
+      active,
+      require_agent_id: requireAgentId,
+      max_per_tx_usdc: wei18ToUsdc(maxPerTx),
+      daily_cap_usdc: wei18ToUsdc(dailyCap),
+      spent_in_window_usdc: resetDue ? 0 : wei18ToUsdc(spentInWindow),
+      remaining_daily_usdc: wei18ToUsdc(remainingWei),
+      window_start: Number(windowStart),
+      window_reset_due: resetDue,
+    };
+  }
 
-  global.AgentVaultWeb3 = { REGISTRY, keccakHex, selectorHex, normalizeAiHandle, buildVaultCalldata, resolveBscAgentId, readVaultTelemetry };
+  global.AgentVaultWeb3 = {
+    REGISTRY,
+    keccakHex,
+    selectorHex,
+    normalizeAiHandle,
+    buildVaultCalldata,
+    resolveBscAgentId,
+    readVaultTelemetry,
+    readOperatorPolicy,
+  };
 })(window);

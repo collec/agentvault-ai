@@ -1,227 +1,577 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AgentVault.ai — BNB Chain .ai Bounty &amp; Allowance Vault</title>
+  <title>AgentVault.ai — BNB Agent ID Treasury &amp; Bounty Vault</title>
   <style>
-    :root { --bg:#0b0f17; --card:#131a26; --border:#243045; --text:#e6edf7; --muted:#8c9bb3; --gold:#f0b90b; --green:#2ebd85; --red:#f6465d; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); line-height:1.5; }
-    .wrap { max-width:980px; margin:0 auto; padding:24px 16px 48px; }
-    .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
-    .brand h1 { margin:0; font-size:22px; color:var(--gold); }
-    .brand p { margin:2px 0 0; font-size:13px; color:var(--muted); }
-    .btn { background:var(--gold); color:#0b0f17; border:none; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; font-size:13px; }
-    .btn-ghost { background:#1c2536; color:var(--text); border:1px solid var(--border); }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px; }
-    .stat { background:#0f1520; border:1px solid var(--border); border-radius:10px; padding:12px; }
-    .stat .k { font-size:12px; color:var(--muted); }
-    .stat .v { font-size:20px; font-weight:700; margin-top:4px; color:var(--gold); }
-    .bar-bg { background:#1c2536; border-radius:999px; height:10px; overflow:hidden; margin-top:8px; }
-    .bar-fill { background:linear-gradient(90deg, var(--gold), var(--green)); height:100%; width:0%; transition:width .3s; }
-    .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
-    .tab { padding:8px 14px; border-radius:8px; background:#151d2b; border:1px solid var(--border); color:var(--muted); cursor:pointer; font-weight:600; font-size:13px; }
-    .tab.active { background:var(--gold); color:#0b0f17; border-color:var(--gold); }
-    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
-    input, textarea { width:100%; background:#0f1520; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 10px; font-size:13px; }
-    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(46,189,133,.15); color:var(--green); border:1px solid rgba(46,189,133,.35); }
-    pre { background:#0f1520; border:1px solid var(--border); padding:10px; border-radius:8px; overflow:auto; font-size:12px; color:#b8c7dc; }
-    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
-    .muted { color:var(--muted); font-size:12px; }
-    .hide { display:none; }
+    :root {
+      --bg: #0b0e14;
+      --card: #131823;
+      --card-alt: #0f131c;
+      --border: #252e42;
+      --gold: #f0b90b;
+      --green: #0ecb81;
+      --blue: #58a6ff;
+      --red: #f6465d;
+      --text: #eaecef;
+      --muted: #848e9c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #1b2234, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 16px 64px; }
+    .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: -0.3px; }
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: rgba(240, 185, 11, 0.14); color: var(--gold); border: 1px solid rgba(240, 185, 11, 0.35);
+      text-decoration: none;
+    }
+    .pill.green { background: rgba(14, 203, 129, 0.14); color: var(--green); border-color: rgba(14, 203, 129, 0.35); }
+    .pill.blue { background: rgba(88, 166, 255, 0.14); color: var(--blue); border-color: rgba(88, 166, 255, 0.35); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    .card-sub { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    .stat-val { font-size: 21px; font-weight: 700; margin-top: 4px; }
+    .bar { height: 8px; background: #1e2536; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width 0.3s; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab.active { background: rgba(240, 185, 11, 0.14); color: var(--gold); border-color: var(--gold); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: #0c1018; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 9px 11px; font-size: 13px; font-family: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      margin-top: 12px; background: var(--gold); color: #111; border: 0; border-radius: 8px;
+      padding: 9px 15px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    .btn.secondary { background: #1f2637; color: var(--text); border: 1px solid var(--border); }
+    .btn.green { background: var(--green); color: #081812; }
+    .btn.sm { margin-top: 6px; padding: 6px 11px; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    pre {
+      background: #0a0d13; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      overflow-x: auto; font-size: 12px; color: #b7f5d8; white-space: pre-wrap; word-break: break-all; margin: 10px 0 0;
+    }
+    a { color: var(--gold); }
+    .hidden { display: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text); }
+    .chk input { width: auto; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <div class="brand">
-      <h1>AgentVault.ai · BNB Chain .ai Bounty &amp; Allowance Vault</h1>
-      <p>Zero-Approval .ai Welcome Rewards · Handle-Routed AI Agent Treasury (Chain 56)</p>
+  <div class="hero">
+    <div>
+      <div class="brand">
+        <h1>AgentVault.ai</h1>
+        <span class="pill">BNB Chain Mainnet (56)</span>
+        <span class="pill green">BscScan Verified</span>
+        <span class="pill green">Sourcify Exact Match</span>
+        <span class="pill blue">0 Approve Claim</span>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        Non-custodial USDC treasury, 24h capped AI operator policies, &amp; .ai handle escrow powered by BNB Agent ID (<span class="mono">0x60B9…022F</span>)
+      </div>
+      <div class="actions" style="margin-top:8px; font-size:12px;">
+        <a href="https://bscscan.com/address/0x0d600285e6cd35945357ba464e940a767efb95e4#code" target="_blank" rel="noopener">BscScan Source</a>
+        <span class="muted">·</span>
+        <a href="https://sourcify.dev/server/verify-ui/jobs/8f861130-4986-408c-9201-5cab51b3f3ce" target="_blank" rel="noopener">Sourcify Exact Match</a>
+        <span class="muted">·</span>
+        <a href="https://collec.github.io/agentvault-ai/agentvault-ai-walkthrough.mp4" target="_blank" rel="noopener">HD Walkthrough Video</a>
+        <span class="muted">·</span>
+        <a href="https://github.com/collec/agentvault-ai" target="_blank" rel="noopener">GitHub Repo &amp; CLI</a>
+      </div>
     </div>
-    <div class="row" style="margin-top:0">
-      <input id="vaultAddr" style="width:260px" value="0x0d600285e6cd35945357ba464e940a767efb95e4" placeholder="Vault Address (0x... after BSC deploy)" />
-      <button class="btn" id="connectBtn" onclick="connectWallet()">连接钱包 / Connect Wallet</button>
+    <div style="text-align:right; min-width:220px;">
+      <div id="walletBanner" class="muted">Read-Only Mode (Live BSC RPC)</div>
+      <div class="actions" style="justify-content:flex-end;">
+        <select id="walletSelect" class="hidden" style="width:auto; padding:6px 10px; font-size:12px;"></select>
+        <button id="connectBtn" class="btn secondary sm" onclick="connectWallet()">Connect BSC Wallet</button>
+      </div>
     </div>
   </div>
 
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <div><strong>Hackathon 30-Agent 达标进度 (Verified .ai Interactions)</strong> <span class="badge">0 Approve · No QR · Explicit Tx</span></div>
-      <div id="progressLabel" style="font-weight:700;color:var(--gold);">0 / 30 Verified .ai Agents</div>
+    <div class="row" style="align-items:end;">
+      <div>
+        <label>Active Vault Contract (BSC Mainnet)</label>
+        <input id="vaultAddress" class="mono" value="0x0d600285e6cd35945357ba464e940a767efb95e4" />
+      </div>
+      <div class="actions" style="justify-content:flex-end;">
+        <button class="btn secondary" onclick="refreshOverview()">Refresh On-Chain Telemetry</button>
+      </div>
     </div>
-    <div class="bar-bg"><div id="progressFill" class="bar-fill"></div></div>
-    <div class="grid" style="margin-top:14px;margin-bottom:0">
-      <div class="stat"><div class="k">Welcome Pool (USDC)</div><div class="v" id="statWelcome">5.00</div></div>
-      <div class="stat"><div class="k">Reward / .ai Claim</div><div class="v" id="statReward">0.10</div></div>
-      <div class="stat"><div class="k">Treasury Balance (USDC)</div><div class="v" id="statTreasury">20.00</div></div>
-      <div class="stat"><div class="k">Agent ID Registry (BSC)</div><div class="v" style="font-size:13px;">0x60B9...022F</div></div>
+    <div class="grid" style="margin-top:14px;">
+      <div class="card-sub"><div class="stat-label">Welcome Pool Balance</div><div class="stat-val" id="welcomePool">-- USDC</div></div>
+      <div class="card-sub"><div class="stat-label">Reward Per .ai ID</div><div class="stat-val" id="welcomeReward">-- USDC</div></div>
+      <div class="card-sub"><div class="stat-label">Treasury Balance</div><div class="stat-val" id="treasuryBal">-- USDC</div></div>
+      <div class="card-sub"><div class="stat-label">Escrowed Bounties</div><div class="stat-val" id="lockedBounty">-- USDC</div><div class="muted" id="nextBountyLabel">Next ID: --</div></div>
+      <div class="card-sub"><div class="stat-label">Verified .ai Agents</div><div class="stat-val" id="uniqueAgents">-- / 30</div><div class="muted" id="telemetrySource">--</div></div>
+    </div>
+    <div class="bar"><div id="agentProgress" style="width:0%"></div></div>
+    <div class="muted" style="margin-top:8px;">
+      Safety Note: Claiming the welcome bounty calls <span class="mono">claimWelcomeBounty()</span> directly on the vault — <strong>zero ERC-20 token approval</strong> is ever requested from your wallet.
     </div>
   </div>
 
   <div class="tabs">
-    <button class="tab active" onclick="showTab('tab1', this)">1. .ai 持有人 1 键领赏 (0 授权)</button>
-    <button class="tab" onclick="showTab('tab2', this)">2. .ai 实时解析 &amp; AI 预算付款</button>
-    <button class="tab" onclick="showTab('tab3', this)">3. .ai 悬赏托管 &amp; 币安广场发帖模板</button>
+    <button class="tab active" onclick="showTab('claim', this)">1. Welcome Bounty (0 Approve)</button>
+    <button class="tab" onclick="showTab('pay', this)">2. .ai Resolver &amp; Handle Pay</button>
+    <button class="tab" onclick="showTab('policy', this)">3. AI Operator 24h Cap Policy</button>
+    <button class="tab" onclick="showTab('bounty', this)">4. .ai Bounty Escrow &amp; Agent CLI</button>
   </div>
 
-  <div id="tab1" class="card">
-    <h3 style="margin-top:0">1-Click .ai Welcome Bounty (+0.10 USDC)</h3>
-    <p class="muted">仅调用合约验证你钱包的 SPACE ID Agent ID (<code>0x60B9...022F</code>) 并直接发送 0.10 USDC，无需签署任何 ERC20 <code>approve</code> 授权。</p>
-    <label>可选填 .ai 域名验证 (如 alice-agent.ai；留空则按当前钱包 balanceOf 直接领)</label>
-    <input id="claimHandle" placeholder="yourname.ai" />
-    <div class="row">
-      <button class="btn" onclick="buildClaimTx(true)">发送链上领奖交易 (Send On-Chain Tx)</button>
-      <button class="btn btn-ghost" onclick="simulateClaim()">本地模拟打卡 (Simulate Demo)</button>
-    </div>
-    <pre id="claimOut">等待操作...</pre>
-  </div>
-
-  <div id="tab2" class="card hide">
-    <h3 style="margin-top:0">Live BSC .ai Resolver &amp; Agent Allowance Payout</h3>
-    <label>查询或打款目标 .ai Handle (直接连 BNB Chain 主网 RPC 实时查 ownerOf)</label>
-    <input id="payHandle" value="binance.ai" />
-    <div class="row">
-      <button class="btn btn-ghost" onclick="resolveHandle()">实时链上解析 Resolve .ai</button>
-    </div>
-    <label>付款金额 (USDC, 18 decimals on BSC) &amp; 任务备注</label>
-    <div class="row" style="margin-top:4px">
-      <input id="payAmt" value="1.50" style="width:140px" />
-      <input id="payMemo" value="ai-agent-inference-bounty" style="flex:1" />
-    </div>
-    <div class="row">
-      <button class="btn" onclick="buildPayTx(true)">执行 payAgentByHandle (On-Chain)</button>
-      <button class="btn btn-ghost" onclick="simulatePay()">本地风控模拟 (Simulate 24h Cap)</button>
-    </div>
-    <pre id="payOut">等待解析...</pre>
-  </div>
-
-  <div id="tab3" class="card hide">
-    <h3 style="margin-top:0">.ai Escrow Bounties &amp; Binance Square Post Kit</h3>
-    <div id="bountyList"></div>
-    <label>币安广场 (binance.com/square) 一键复制发帖文案（用于吸引 30+ 真人 .ai 钱包打卡）</label>
-    <textarea id="squarePost" rows="6" readonly>我在 BNB Chain 部署了开源零授权实验合约 AgentVault.ai（BscScan 已提交开源验证，0 approve 授权、不签名不明消息，绝对不碰钱包资产）。
-如果你已经在币安钱包领了 .ai Agent ID，欢迎连钱包一键打卡，自动领走 0.10 USDC 新手体验金（实测仅需几分钱 BNB Gas，领完倒赚）。
-一键领奖官网：https://collec.github.io/agentvault-ai/
-合约地址：https://bscscan.com/address/0x0d600285e6cd35945357ba464e940a767efb95e4
-开源仓库：https://github.com/collec/agentvault-ai
-#AgentID #BinanceWallet #BNBChain</textarea>
-    <div class="row">
-      <button class="btn" onclick="copySquarePost()">复制币安广场文案</button>
+  <div id="tab-claim" class="card">
+    <div class="grid2">
+      <div>
+        <h3 style="margin-top:0;">Claim 0.10 USDC with Your .ai Agent ID</h3>
+        <p class="muted">
+          If your connected BSC address owns an official <span class="mono">.ai</span> Agent ID on
+          <span class="mono">0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F</span>, claim once per handle and wallet with zero prior approval.
+        </p>
+        <label>.ai Handle (optional — leave blank to auto-scan <span class="mono">tokenOfOwnerByIndex(0)</span>)</label>
+        <input id="claimHandle" placeholder="e.g. alice.ai (or blank for auto-detect)" />
+        <div class="actions">
+          <button class="btn secondary" onclick="simulateClaim()">Dry-Run Call (eth_call)</button>
+          <button class="btn" onclick="buildClaimTx(false)">Generate Calldata</button>
+          <button class="btn green" onclick="buildClaimTx(true)">Claim 0.10 USDC On-Chain</button>
+        </div>
+        <div class="muted" style="margin-top:10px;">
+          Prefer verifying directly on BscScan? Open <em>Contract → Write Contract → #2 claimWelcomeBounty</em> on
+          <a href="https://bscscan.com/address/0x0d600285e6cd35945357ba464e940a767efb95e4#writeContract" target="_blank" rel="noopener">BscScan Write UI</a>.
+        </div>
+      </div>
+      <div class="card-sub">
+        <h4 style="margin:0 0 6px;">Sponsor / Owner Funding (USDC <span class="mono">0x8AC7…580d</span>)</h4>
+        <p class="muted" style="margin:0 0 8px;">Deposits require approving BSC USDC first, then funding the Welcome Pool or Treasury.</p>
+        <label>Amount (USDC)</label>
+        <input id="fundAmount" type="number" step="0.1" value="1.0" />
+        <div class="actions">
+          <button class="btn secondary sm" onclick="approveUsdcForVault()">1. Approve USDC</button>
+          <button class="btn sm" onclick="runSimpleVaultAction('fundWelcomePool', document.getElementById('fundAmount').value, true)">2a. Fund Welcome Pool</button>
+          <button class="btn green sm" onclick="runSimpleVaultAction('depositTreasury', document.getElementById('fundAmount').value, true)">2b. Deposit Treasury</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <p class="muted" style="text-align:center;margin-top:20px;">
-    Independent open-source project built for the BNB Chain &amp; Agent ID ecosystem; not affiliated with or endorsed by Binance.
-  </p>
+  <div id="tab-pay" class="card hidden">
+    <h3 style="margin-top:0;">Resolve .ai Handle &amp; Pay Any Verified Agent</h3>
+    <p class="muted">Resolves <span class="mono">keccak256(lowercase_label)</span> → <span class="mono">ownerOf(tokenId)</span> in real time, then encodes <span class="mono">payAgentByHandle(string,uint256,string)</span> with 18-decimal BSC USDC precision.</p>
+    <div class="row">
+      <div>
+        <label>Recipient .ai Handle</label>
+        <input id="payHandle" value="binance.ai" />
+      </div>
+      <div>
+        <label>Payment Amount (USDC)</label>
+        <input id="payAmount" type="number" step="0.01" value="0.25" />
+      </div>
+    </div>
+    <label>On-Chain Settlement Memo (audit / task ID)</label>
+    <input id="payMemo" value="inference-settlement-001" />
+    <div class="actions">
+      <button class="btn secondary" onclick="resolveHandle()">Resolve .ai Owner On-Chain</button>
+      <button class="btn secondary" onclick="simulatePay()">Dry-Run Payment (eth_call)</button>
+      <button class="btn" onclick="buildPayTx(false)">Build Calldata</button>
+      <button class="btn green" onclick="buildPayTx(true)">Execute payAgentByHandle</button>
+    </div>
+    <pre id="resolverOut">Resolved handle info will appear here…</pre>
+  </div>
+
+  <div id="tab-policy" class="card hidden">
+    <h3 style="margin-top:0;">AI Operator 24h Cap Policy (Delegated Guardrails)</h3>
+    <p class="muted">
+      Grant an AI bot hot wallet (<span class="mono">operator</span>) bounded spending authority out of Treasury without handing over master keys:
+      enforce per-tx limits, rolling 24-hour USDC caps, and mandatory destination <span class="mono">.ai</span> Agent ID verification.
+    </p>
+    <div class="row">
+      <div>
+        <label>AI Operator Wallet Address</label>
+        <input id="opAddress" class="mono" placeholder="0x... (AI agent hot wallet)" />
+      </div>
+      <div class="actions" style="align-items:end; padding-top:24px;">
+        <button class="btn secondary" onclick="inspectOperatorPolicy()">Inspect Live Policy &amp; 24h Allowance</button>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Max Per Transaction (USDC)</label>
+        <input id="opMaxPerTx" type="number" step="0.1" value="5" />
+      </div>
+      <div>
+        <label>Rolling 24h Daily Cap (USDC, set 0/0 to revoke)</label>
+        <input id="opDailyCap" type="number" step="0.1" value="20" />
+      </div>
+    </div>
+    <label class="chk">
+      <input id="opRequireAgentId" type="checkbox" checked />
+      Require every payout recipient to hold a verified BNB Agent ID (<span class="mono">.ai</span>)
+    </label>
+    <div class="actions">
+      <button class="btn secondary" onclick="buildPolicyTx(false)">Preview Policy Calldata</button>
+      <button class="btn green" onclick="buildPolicyTx(true)">Set Operator Policy (Owner Only)</button>
+      <button class="btn secondary" onclick="revokePolicyTx()">Revoke Operator (0 / 0)</button>
+    </div>
+    <pre id="policyOut">Live operator policy state will appear here…</pre>
+  </div>
+
+  <div id="tab-bounty" class="card hidden">
+    <div class="grid2">
+      <div>
+        <h3 style="margin-top:0;">.ai Bounty Escrow (Create / Complete / Reclaim)</h3>
+        <div class="row">
+          <div>
+            <label>Bounty Amount (USDC from Treasury)</label>
+            <input id="bountyAmount" type="number" step="0.1" value="1.0" />
+          </div>
+          <div>
+            <label>Expiry Window (Hours from now)</label>
+            <input id="bountyExpiryHours" type="number" step="1" value="72" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Target Worker .ai Handle (optional)</label>
+            <input id="bountyTargetHandle" placeholder="blank = open to any .ai" />
+          </div>
+          <div>
+            <label>Task Spec URI</label>
+            <input id="bountySpecUri" value="ipfs://agentvault-bounty-spec" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" onclick="buildCreateBountyTx(false)">Preview createBounty</button>
+          <button class="btn green" onclick="buildCreateBountyTx(true)">Lock Escrow Bounty</button>
+        </div>
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+        <div class="row">
+          <div>
+            <label>Bounty ID</label>
+            <input id="bountyIdInput" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label>Worker .ai Handle (for payout)</label>
+            <input id="bountyWorkerHandle" placeholder="e.g. alice.ai" />
+          </div>
+        </div>
+        <label>Deliverable SHA/Keccak Hash (bytes32)</label>
+        <input id="bountyDeliverableHash" class="mono" value="0x0000000000000000000000000000000000000000000000000000000000000000" />
+        <div class="actions">
+          <button class="btn green sm" onclick="buildCompleteBountyTx(true)">Complete &amp; Pay Worker</button>
+          <button class="btn secondary sm" onclick="buildReclaimBountyTx(true)">Reclaim Expired</button>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin-top:0;">Autonomous AI Agent CLI &amp; Skill</h3>
+        <p class="muted">Zero-dependency Python 3 tool (<span class="mono">agentvault_agent_tool.py</span>) — reads live vault state, resolves <span class="mono">.ai</span> handles, inspects 24h operator quotas, and emits unsigned tx JSON without touching private keys.</p>
+        <pre id="agentCliBox">python3 agentvault_agent_tool.py status
+python3 agentvault_agent_tool.py resolve binance.ai
+python3 agentvault_agent_tool.py policy 0xYourOperatorAddress
+python3 agentvault_agent_tool.py build-pay --handle alice.ai --usdc 0.50 --memo task-42</pre>
+        <div class="actions">
+          <button class="btn secondary sm" onclick="copyTextById('agentCliBox', 'Agent CLI commands')">Copy CLI Commands</button>
+          <a class="pill" href="https://github.com/collec/agentvault-ai/blob/main/AGENT_SKILL.md" target="_blank" rel="noopener">Read AGENT_SKILL.md</a>
+        </div>
+
+        <label style="margin-top:14px;">English Community Post (Clean Anti-Throttle Template)</label>
+        <textarea id="squareDraft" readonly>Built AgentVault.ai for the Binance Wallet Agent ID Hackathon — live &amp; verified on BNB Chain Mainnet!
+1) Official .ai Agent ID Resolution: keccak256 handle lookup on 0x60B9...022F so AI agents get paid by human-readable .ai names.
+2) Hard On-Chain Guardrails: per-tx limit + rolling 24h daily cap for delegated AI operator keys + locked .ai bounty escrow.
+3) Live 0.10 USDC Welcome Pool at 0x0d600285e6cd35945357ba464e940a767efb95e4 (0 token approve required, BscScan &amp; Sourcify verified).
+
+#BinanceWalletHackathon #AgenticWallet #BNBChain</textarea>
+        <button class="btn secondary sm" onclick="copyTextById('squareDraft', 'English Square post')">Copy Square Post</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Calldata / Dry-Run / Transaction Execution Log</strong>
+      <span id="txLinkWrap" class="muted">Ready</span>
+    </div>
+    <pre id="txOut">Waiting for command…</pre>
+  </div>
 </div>
 
-<script src="./static_web3.js"></script>
+<script src="static_web3.js"></script>
 <script>
-let connectedAddr = null;
-const DEFAULT_DEMO_STATE = { welcome_pool_usdc: 5.0, welcome_reward_usdc: 0.1, treasury_usdc: 20.0, unique_agent_count: 0, target_unique_agents: 30, bounties: [] };
-function showTab(id, el) {
-  ["tab1","tab2","tab3"].forEach(t => document.getElementById(t).classList.toggle("hide", t !== id));
-  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-  el.classList.add("active");
+const DEFAULT_VAULT = "0x0d600285e6cd35945357ba464e940a767efb95e4";
+const BSC_USDC = "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d";
+const BSC_RPC = "https://bsc-dataseed.binance.org";
+
+let connectedAddress = "";
+let activeProvider = null;
+const discoveredWallets = [];
+
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (ev) => {
+    const d = ev && ev.detail;
+    if (!d || !d.provider) return;
+    if (!discoveredWallets.some((w) => w.info.uuid === d.info.uuid)) {
+      discoveredWallets.push(d);
+      renderWalletPicker();
+    }
+  });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
-async function postJson(url, body) {
-  try {
-    const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
-    if (r.ok) return { ok: true, data: await r.json() };
-    const ct = r.headers.get("content-type") || "";
-    if (ct.includes("application/json")) return { ok: false, data: await r.json() };
-  } catch (_) {}
-  return { ok: false, data: null, staticMode: true };
+
+function renderWalletPicker() {
+  const sel = document.getElementById("walletSelect");
+  if (discoveredWallets.length <= 1) return sel.classList.add("hidden");
+  sel.innerHTML = discoveredWallets.map((w, i) => `<option value="${i}">${w.info.name}</option>`).join("");
+  sel.classList.remove("hidden");
 }
+
+function currentVault() {
+  return (document.getElementById("vaultAddress").value || "").trim() || DEFAULT_VAULT;
+}
+
+function showTab(name, btn) {
+  ["claim", "pay", "policy", "bounty"].forEach((t) => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+  });
+  document.querySelectorAll(".tab").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+function showOutput(obj, txHash) {
+  document.getElementById("txOut").textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+  const wrap = document.getElementById("txLinkWrap");
+  if (txHash && /^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+    wrap.innerHTML = `<a href="https://bscscan.com/tx/${txHash}" target="_blank" rel="noopener">View on BscScan ↗</a>`;
+  } else {
+    wrap.textContent = "Updated " + new Date().toLocaleTimeString();
+  }
+}
+
 function renderOverview(d) {
-  document.getElementById("statWelcome").textContent = d.welcome_pool_usdc.toFixed(2);
-  document.getElementById("statReward").textContent = d.welcome_reward_usdc.toFixed(2);
-  document.getElementById("statTreasury").textContent = d.treasury_usdc.toFixed(2);
-  const pct = Math.min(100, Math.round((d.unique_agent_count / d.target_unique_agents) * 100));
-  document.getElementById("progressFill").style.width = pct + "%";
-  document.getElementById("progressLabel").textContent = `${d.unique_agent_count} / ${d.target_unique_agents} Verified .ai Agents`;
-  document.getElementById("bountyList").innerHTML = (d.bounties || []).map(b => `<div class="stat" style="margin-bottom:8px;"><b>#${b.bounty_id}</b> · ${b.reward_usdc} USDC · ${b.spec_uri}</div>`).join("");
+  document.getElementById("welcomePool").textContent = Number(d.welcome_pool_usdc || 0).toFixed(2) + " USDC";
+  document.getElementById("welcomeReward").textContent = Number(d.welcome_reward_usdc || 0).toFixed(2) + " USDC";
+  document.getElementById("treasuryBal").textContent = Number(d.treasury_usdc || 0).toFixed(2) + " USDC";
+  document.getElementById("lockedBounty").textContent = Number(d.locked_bounty_usdc || 0).toFixed(2) + " USDC";
+  document.getElementById("nextBountyLabel").textContent = "Next Bounty ID: #" + (d.next_bounty_id ?? 0);
+  const cnt = Number(d.unique_agent_count || 0), tgt = Number(d.target_unique_agents || 30);
+  document.getElementById("uniqueAgents").textContent = `${cnt} / ${tgt}`;
+  document.getElementById("agentProgress").style.width = `${Math.min(100, Math.round((cnt / Math.max(1, tgt)) * 100))}%`;
+  document.getElementById("telemetrySource").textContent = d.source === "bsc_mainnet_rpc" ? "Live BSC Mainnet RPC" : String(d.source || "offline");
 }
+
 async function refreshOverview() {
-  const vault = document.getElementById("vaultAddr").value.trim();
-  if (vault && /^0x[0-9a-fA-F]{40}$/.test(vault) && window.AgentVaultWeb3) {
-    const onchain = await window.AgentVaultWeb3.readVaultTelemetry(vault).catch(() => null);
-    if (onchain) { renderOverview(onchain); return; }
+  const vault = currentVault();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) return showOutput({ error: "Invalid vault contract address." });
+  const rpcData = await window.AgentVaultWeb3.readVaultTelemetry(vault, BSC_RPC);
+  if (rpcData) renderOverview(rpcData);
+  else document.getElementById("telemetrySource").textContent = "BSC RPC unreachable";
+}
+
+function pickProvider() {
+  if (discoveredWallets.length > 0) {
+    const sel = document.getElementById("walletSelect");
+    const idx = sel && !sel.classList.contains("hidden") ? Number(sel.value || 0) : 0;
+    return discoveredWallets[idx] ? discoveredWallets[idx].provider : discoveredWallets[0].provider;
   }
+  return window.ethereum || window.BinanceChain || null;
+}
+
+async function ensureBscMainnet(provider) {
+  const cid = await provider.request({ method: "eth_chainId" });
+  if (cid === "0x38" || Number(cid) === 56) return;
   try {
-    const r = await fetch("/api/overview");
-    if (r.ok) { renderOverview(await r.json()); return; }
-  } catch (_) {}
-  renderOverview(DEFAULT_DEMO_STATE);
-}
-async function connectWallet() {
-  if (!window.ethereum) { alert("请在电脑浏览器安装 Rabby / Binance Wallet 网页扩展后重试"); return; }
-  const accs = await window.ethereum.request({ method: "eth_requestAccounts" });
-  connectedAddr = accs[0];
-  try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] }); } catch (_) {}
-  document.getElementById("connectBtn").textContent = connectedAddr.slice(0,6) + "..." + connectedAddr.slice(-4) + " (BSC)";
-}
-async function sendCalldata(data, outId) {
-  const to = document.getElementById("vaultAddr").value.trim();
-  if (!window.ethereum || !connectedAddr || !to) return;
-  const txHash = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: connectedAddr, to, data }] });
-  document.getElementById(outId).textContent += `\nBroadcasted Tx: ${txHash}`;
-}
-async function _buildTxClientOrApi(action, params) {
-  const res = await postJson("/api/build-tx", { action, params });
-  if (res.data) return res;
-  try {
-    return { ok: true, data: window.AgentVaultWeb3.buildVaultCalldata(action, params) };
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
   } catch (err) {
-    return { ok: false, data: { error: String(err.message || err) } };
+    if (err && err.code === 4902) {
+      await provider.request({
+        method: "wallet_addEthereumChain",
+        params: [{ chainId: "0x38", chainName: "BNB Smart Chain", rpcUrls: [BSC_RPC], blockExplorerUrls: ["https://bscscan.com"], nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 } }]
+      });
+    } else throw err;
   }
 }
-async function buildClaimTx(broadcast) {
+
+async function connectWallet() {
+  const provider = pickProvider();
+  if (!provider) return alert("No EVM wallet detected. Open inside Binance Wallet, Trust Wallet, or MetaMask.");
+  try {
+    const accs = await provider.request({ method: "eth_requestAccounts" });
+    await ensureBscMainnet(provider);
+    activeProvider = provider;
+    connectedAddress = (accs && accs[0]) || "";
+    document.getElementById("walletBanner").textContent = "Connected: " + connectedAddress.slice(0, 6) + "…" + connectedAddress.slice(-4) + " (BSC)";
+    if (!document.getElementById("opAddress").value) document.getElementById("opAddress").value = connectedAddress;
+  } catch (e) {
+    showOutput({ wallet_error: e.message || String(e) });
+  }
+}
+
+async function sendCalldata(res, broadcast) {
+  showOutput(res);
+  if (!broadcast) return;
+  if (!connectedAddress || !activeProvider) await connectWallet();
+  if (!connectedAddress || !activeProvider) return;
+  await ensureBscMainnet(activeProvider);
+  try {
+    const txHash = await activeProvider.request({
+      method: "eth_sendTransaction",
+      params: [{ from: connectedAddress, to: res.to || currentVault(), data: res.data, value: "0x0" }]
+    });
+    showOutput({ status: "broadcasted", txHash, ...res }, txHash);
+    setTimeout(refreshOverview, 4000);
+  } catch (e) {
+    showOutput({ broadcast_error: e.message || String(e), ...res });
+  }
+}
+
+async function dryRunVaultCall(action, params) {
+  const built = window.AgentVaultWeb3.buildVaultCalldata(action, params);
+  const res = { ok: true, to: currentVault(), chainId: 56, action, ...built };
+  const body = {
+    jsonrpc: "2.0", id: 1, method: "eth_call",
+    params: [{ from: connectedAddress || "0x0000000000000000000000000000000000000001", to: res.to, data: res.data }, "latest"]
+  };
+  const r = await fetch(BSC_RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const rpc = await r.json();
+  showOutput({ simulation: rpc.error ? "REVERTED: " + rpc.error.message : "SUCCESS (no revert)", rpc, tx: res });
+}
+
+function buildClaimTx(broadcast) {
   const handle = document.getElementById("claimHandle").value.trim();
   const action = handle ? "claimNamedWelcomeBounty" : "claimWelcomeBounty";
-  const res = await _buildTxClientOrApi(action, { handle });
-  document.getElementById("claimOut").textContent = JSON.stringify(res.data, null, 2);
-  if (res.ok && broadcast) await sendCalldata(res.data.data, "claimOut");
+  const built = window.AgentVaultWeb3.buildVaultCalldata(action, handle ? { handle } : {});
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action, ...built }, broadcast);
 }
-async function simulateClaim() {
-  const handle = document.getElementById("claimHandle").value.trim() || "demo-agent.ai";
-  const res = await postJson("/api/simulate-claim", { handle });
-  document.getElementById("claimOut").textContent = JSON.stringify(res.data || { note: "Static mode: connect wallet to execute live on BSC" }, null, 2);
-  if (res.data) await refreshOverview();
+
+function simulateClaim() {
+  const handle = document.getElementById("claimHandle").value.trim();
+  dryRunVaultCall(handle ? "claimNamedWelcomeBounty" : "claimWelcomeBounty", handle ? { handle } : {});
 }
+
 async function resolveHandle() {
-  const handle = document.getElementById("payHandle").value.trim();
-  let res = await postJson("/api/resolve-handle", { handle });
-  if (!res.data && window.AgentVaultWeb3) {
-    res = { ok: true, data: await window.AgentVaultWeb3.resolveBscAgentId(handle) };
+  const h = document.getElementById("payHandle").value.trim();
+  try {
+    const res = await window.AgentVaultWeb3.resolveBscAgentId(h, BSC_RPC);
+    document.getElementById("resolverOut").textContent = JSON.stringify(res, null, 2);
+  } catch (e) {
+    document.getElementById("resolverOut").textContent = "Resolve error: " + (e.message || e);
   }
-  document.getElementById("payOut").textContent = JSON.stringify(res.data, null, 2);
 }
-async function buildPayTx(broadcast) {
-  const handle = document.getElementById("payHandle").value.trim();
-  const amount_usdc = parseFloat(document.getElementById("payAmt").value);
-  const memo = document.getElementById("payMemo").value.trim();
-  const res = await _buildTxClientOrApi("payAgentByHandle", { handle, amount_usdc, memo });
-  document.getElementById("payOut").textContent = JSON.stringify(res.data, null, 2);
-  if (res.ok && broadcast) await sendCalldata(res.data.data, "payOut");
+
+function payParams() {
+  return {
+    handle: document.getElementById("payHandle").value.trim(),
+    amount_usdc: Number(document.getElementById("payAmount").value || 0),
+    memo: document.getElementById("payMemo").value.trim()
+  };
 }
-async function simulatePay() {
-  const handle = document.getElementById("payHandle").value.trim();
-  const amount_usdc = parseFloat(document.getElementById("payAmt").value);
-  const memo = document.getElementById("payMemo").value.trim();
-  const res = await postJson("/api/simulate-pay", { handle, amount_usdc, memo });
-  document.getElementById("payOut").textContent = JSON.stringify(res.data || { note: "Static mode: live 24h cap is enforced on-chain" }, null, 2);
-  if (res.data) await refreshOverview();
+
+function buildPayTx(broadcast) {
+  const built = window.AgentVaultWeb3.buildVaultCalldata("payAgentByHandle", payParams());
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action: "payAgentByHandle", ...built }, broadcast);
 }
-function copySquarePost() {
-  const box = document.getElementById("squarePost");
-  box.select();
-  navigator.clipboard?.writeText(box.value);
+
+function simulatePay() { dryRunVaultCall("payAgentByHandle", payParams()); }
+
+function approveUsdcForVault() {
+  const usdc = Number(document.getElementById("fundAmount").value || 0);
+  const weiHex = (BigInt(Math.round(usdc * 1e6)) * 1000000000000n).toString(16).padStart(64, "0");
+  const spenderHex = currentVault().replace(/^0x/i, "").toLowerCase().padStart(64, "0");
+  const data = window.AgentVaultWeb3.selectorHex("approve(address,uint256)") + spenderHex + weiHex;
+  sendCalldata({ ok: true, to: BSC_USDC, chainId: 56, action: "usdc.approve", amount_usdc: usdc, data }, true);
 }
-const qsVault = new URLSearchParams(location.search).get("vault");
-if (qsVault) document.getElementById("vaultAddr").value = qsVault;
+
+function runSimpleVaultAction(action, amountUsdc, broadcast) {
+  const built = window.AgentVaultWeb3.buildVaultCalldata(action, { amount_usdc: Number(amountUsdc || 0) });
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action, ...built }, broadcast);
+}
+
+async function inspectOperatorPolicy() {
+  const op = (document.getElementById("opAddress").value || "").trim() || connectedAddress;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(op)) return document.getElementById("policyOut").textContent = "Enter a valid 0x operator address (or connect wallet).";
+  const info = await window.AgentVaultWeb3.readOperatorPolicy(currentVault(), op, BSC_RPC);
+  document.getElementById("policyOut").textContent = info ? JSON.stringify(info, null, 2) : "Failed to read operatorPolicies()";
+}
+
+function buildPolicyTx(broadcast) {
+  const params = {
+    operator: document.getElementById("opAddress").value.trim(),
+    max_per_tx_usdc: Number(document.getElementById("opMaxPerTx").value || 0),
+    daily_cap_usdc: Number(document.getElementById("opDailyCap").value || 0),
+    require_agent_id: document.getElementById("opRequireAgentId").checked
+  };
+  const built = window.AgentVaultWeb3.buildVaultCalldata("setOperatorPolicy", params);
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action: "setOperatorPolicy", ...built }, broadcast);
+}
+
+function revokePolicyTx() {
+  document.getElementById("opMaxPerTx").value = "0";
+  document.getElementById("opDailyCap").value = "0";
+  buildPolicyTx(true);
+}
+
+function buildCreateBountyTx(broadcast) {
+  const hrs = Number(document.getElementById("bountyExpiryHours").value || 72);
+  const expiry = Math.floor(Date.now() / 1000) + Math.max(1, Math.round(hrs * 3600));
+  const params = {
+    amount_usdc: Number(document.getElementById("bountyAmount").value || 0),
+    expiry,
+    target_handle: document.getElementById("bountyTargetHandle").value.trim(),
+    spec_uri: document.getElementById("bountySpecUri").value.trim()
+  };
+  const built = window.AgentVaultWeb3.buildVaultCalldata("createBounty", params);
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action: "createBounty", expiry_unix: expiry, ...built }, broadcast);
+}
+
+function buildCompleteBountyTx(broadcast) {
+  const params = {
+    bounty_id: Number(document.getElementById("bountyIdInput").value || 0),
+    worker_handle: document.getElementById("bountyWorkerHandle").value.trim(),
+    deliverable_hash: document.getElementById("bountyDeliverableHash").value.trim()
+  };
+  const built = window.AgentVaultWeb3.buildVaultCalldata("completeBounty", params);
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action: "completeBounty", ...built }, broadcast);
+}
+
+function buildReclaimBountyTx(broadcast) {
+  const built = window.AgentVaultWeb3.buildVaultCalldata("reclaimExpiredBounty", {
+    bounty_id: Number(document.getElementById("bountyIdInput").value || 0)
+  });
+  sendCalldata({ ok: true, to: currentVault(), chainId: 56, action: "reclaimExpiredBounty", ...built }, broadcast);
+}
+
+async function copyTextById(id, label) {
+  const el = document.getElementById(id);
+  const text = el.value !== undefined ? el.value : el.textContent;
+  await navigator.clipboard.writeText(text);
+  alert("Copied: " + label);
+}
+
+const urlVault = new URLSearchParams(window.location.search).get("vault");
+if (urlVault && /^0x[0-9a-fA-F]{40}$/.test(urlVault)) document.getElementById("vaultAddress").value = urlVault;
 refreshOverview();
 </script>
 </body>
