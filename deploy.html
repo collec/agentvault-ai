@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentVault.ai — 1-Click BSC Deploy &amp; Fund Console</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#131a26; --border:#243045; --text:#e6edf7; --muted:#8c9bb3; --gold:#f0b90b; --green:#2ebd85; --red:#f6465d; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:860px; margin:0 auto; padding:20px 14px 48px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+    h1 { margin:0 0 6px; font-size:20px; color:var(--gold); }
+    h3 { margin:0 0 8px; font-size:15px; color:var(--text); }
+    .muted { color:var(--muted); font-size:12px; }
+    .btn { background:var(--gold); color:#0b0f17; border:none; border-radius:8px; padding:11px 16px; font-weight:700; cursor:pointer; font-size:14px; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn-ghost { background:#1c2536; color:var(--text); border:1px solid var(--border); }
+    .btn-green { background:var(--green); color:#07130e; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:10px; }
+    .stat { background:#0f1520; border:1px solid var(--border); border-radius:8px; padding:10px; }
+    .stat .k { font-size:11px; color:var(--muted); }
+    .stat .v { font-size:14px; font-weight:700; margin-top:2px; color:var(--gold); word-break:break-all; }
+    label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+    input { width:100%; background:#0f1520; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px; font-size:13px; }
+    pre { background:#0f1520; border:1px solid var(--border); padding:10px; border-radius:8px; overflow:auto; font-size:12px; color:#b8c7dc; margin:10px 0 0; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+    a { color:var(--gold); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>AgentVault.ai · BSC 主网一键部署控制台</h1>
+    <div class="muted">支持手机钱包 DApp 浏览器（币安 Web3 钱包 / OKX / Bitget / MetaMask）与电脑端；内置 Foundry (Solc 0.8.24 / paris / 200) 字节码，仅在自己钱包签名。</div>
+    <div class="grid">
+      <div class="stat"><div class="k">钱包状态</div><div class="v" id="walletAddr">未连接</div></div>
+      <div class="stat"><div class="k">当前链 ID</div><div class="v" id="chainState">未校验 (需 BSC 56)</div></div>
+      <div class="stat"><div class="k">BNB 余额 (Gas)</div><div class="v" id="bnbBal">--</div></div>
+      <div class="stat"><div class="k">BSC USDC 余额</div><div class="v" id="usdcBal">--</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>第 1 步：连接钱包 &amp; 切到 BSC 主网 (Chain ID: 56)</h3>
+    <div class="muted">手机钱包内直接点金色“连接当前钱包”按钮；电脑多插件环境可点下方对应钱包：</div>
+    <div id="walletList" class="row"></div>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="discoverProviders()">重新扫描钱包</button>
+      <button class="btn btn-ghost" onclick="refreshBalances()">刷新余额</button>
+    </div>
+    <pre id="out1">等待选择并连接钱包...</pre>
+  </div>
+
+  <div class="card">
+    <h3>第 2 步：一键部署 AgentIdBountyVault 合约</h3>
+    <div class="muted">构造参数已锁定：_TOKEN = <code>0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d</code> (BSC USDC) · _AGENTREGISTRY = <code>0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F</code> (.ai) · _WELCOMEREWARD = <code>0.10 USDC</code></div>
+    <div class="row">
+      <button class="btn" id="btnDeploy" onclick="deployVault()">2. 部署 AgentIdBountyVault 合约</button>
+    </div>
+    <label>已部署合约地址 (Deployed Vault Address)</label>
+    <div class="row" style="margin-top:4px">
+      <input id="deployedVault" style="flex:1;min-width:220px" placeholder="0x... (部署确认后自动填入)" oninput="updateFinalLinks()" />
+      <button class="btn btn-ghost" onclick="copyVaultAddr()">复制合约地址</button>
+    </div>
+    <pre id="out2">等待部署...</pre>
+  </div>
+
+  <div class="card">
+    <h3>第 3 步 &amp; 第 4 步：授权并注入欢迎金池 (5 USDC = 50 次 0.10 USDC 领奖)</h3>
+    <label>注入 USDC 数量 (BSC USDC 18 位精度，默认 5 USDC)</label>
+    <input id="fundAmt" value="5" style="max-width:180px" />
+    <div class="row">
+      <button class="btn" id="btnApprove" onclick="approveUsdc()">3. 授权 USDC (approve)</button>
+      <button class="btn btn-green" id="btnFund" onclick="fundPool()">4. 注入欢迎金池 (fundWelcomePool)</button>
+    </div>
+    <pre id="out3">等待操作...</pre>
+  </div>
+
+  <div class="card">
+    <h3>部署后实时验证链接</h3>
+    <div id="finalLinks" class="muted">完成第 2 步部署后生成 BscScan 链接与 https://collec.github.io/agentvault-ai/?vault=... 实盘链接。</div>
+  </div>
+</div>
+
+<script>
+const BSC_RPC = "https://bsc-dataseed.binance.org";
+let ART = null;
+let ACCOUNT = null;
+let ACTIVE_PROVIDER = null;
+let ACTIVE_PROVIDER_NAME = "";
+const PROVIDERS = new Map();
+
+function addProvider(key, name, provider) {
+  if (!provider || typeof provider.request !== "function") return;
+  if (!PROVIDERS.has(key)) PROVIDERS.set(key, { key, name, provider });
+  renderWalletButtons();
+}
+
+function renderWalletButtons() {
+  const box = document.getElementById("walletList");
+  if (!PROVIDERS.size) {
+    box.innerHTML = `<span class="muted">未发现钱包，请在手机钱包 DApp 浏览器打开本页，或解锁插件后点“重新扫描钱包”</span>`;
+    return;
+  }
+  box.innerHTML = "";
+  for (const item of PROVIDERS.values()) {
+    const btn = document.createElement("button");
+    btn.className = ACTIVE_PROVIDER === item.provider ? "btn btn-green" : "btn";
+    btn.textContent = item.key === "mobile-default" ? item.name : `连接 ${item.name}`;
+    btn.onclick = () => connectBsc(item.provider, item.name);
+    box.appendChild(btn);
+  }
+}
+
+function discoverProviders() {
+  PROVIDERS.clear();
+  if (window.ethereum) addProvider("mobile-default", "连接当前钱包 (手机内置/默认)", window.ethereum);
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  if (Array.isArray(window.ethereum?.providers)) {
+    window.ethereum.providers.forEach((p, idx) => {
+      const label = p.isRabby ? "Rabby" : p.isBinance ? "Binance Wallet" : p.isBitKeep ? "Bitget Wallet" : p.isOkxWallet ? "OKX Wallet" : p.isMetaMask ? "MetaMask" : `Wallet #${idx + 1}`;
+      addProvider(`legacy-arr-${idx}-${label}`, label, p);
+    });
+  }
+  if (window.BinanceChain) addProvider("legacy-binance", "Binance Wallet", window.BinanceChain);
+  if (window.okxwallet) addProvider("legacy-okx", "OKX Wallet", window.okxwallet);
+  if (window.bitkeep?.ethereum) addProvider("legacy-bitget", "Bitget Wallet", window.bitkeep.ethereum);
+  renderWalletButtons();
+}
+
+window.addEventListener("eip6963:announceProvider", (ev) => {
+  const info = ev.detail?.info || {};
+  const provider = ev.detail?.provider;
+  const key = info.rdns || info.uuid || info.name || "eip6963";
+  addProvider(`eip6963:${key}`, info.name || key, provider);
+});
+
+async function rpcCall(method, params) {
+  const r = await fetch(BSC_RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+  return j.result;
+}
+
+const pad64 = (hexNo0x) => hexNo0x.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+const to18WeiHex = (numStr) => {
+  const scaled = BigInt(Math.round(Number(numStr) * 1e6)) * 1000000000000n;
+  if (scaled <= 0n) throw new Error("金额必须大于 0");
+  return scaled.toString(16).padStart(64, "0");
+};
+const fmt18 = (hexVal) => {
+  const w = BigInt(hexVal || "0x0");
+  const whole = w / 1000000000000000000n;
+  const frac = (w % 1000000000000000000n).toString().padStart(18, "0").slice(0, 4);
+  return `${whole}.${frac}`;
+};
+
+async function requireBsc56() {
+  if (!ACTIVE_PROVIDER) throw new Error("请先在第 1 步点击连接钱包");
+  if (!ACCOUNT) {
+    const accs = await ACTIVE_PROVIDER.request({ method: "eth_requestAccounts" });
+    ACCOUNT = accs[0];
+  }
+  const cid = await ACTIVE_PROVIDER.request({ method: "eth_chainId" });
+  if (String(cid).toLowerCase() !== "0x38" && String(cid) !== "56") {
+    throw new Error(`当前网络 chainId=${cid}，安全拦截：请先切到 BNB Smart Chain (56)！`);
+  }
+  return ACCOUNT;
+}
+
+async function refreshBalances() {
+  if (!ACCOUNT || !ART || !ACTIVE_PROVIDER) return;
+  const [bnbHex, usdcHex, cid] = await Promise.all([
+    rpcCall("eth_getBalance", [ACCOUNT, "latest"]),
+    rpcCall("eth_call", [{ to: ART.token, data: ART.sig_balance_of + pad64(ACCOUNT) }, "latest"]),
+    ACTIVE_PROVIDER.request({ method: "eth_chainId" }),
+  ]);
+  document.getElementById("walletAddr").textContent = `${ACCOUNT.slice(0, 6)}...${ACCOUNT.slice(-4)} (${ACTIVE_PROVIDER_NAME})`;
+  const is56 = String(cid).toLowerCase() === "0x38" || String(cid) === "56";
+  document.getElementById("chainState").textContent = is56 ? "56 (BSC Mainnet OK)" : `${cid} (非BSC!)`;
+  document.getElementById("bnbBal").textContent = fmt18(bnbHex) + " BNB";
+  document.getElementById("usdcBal").textContent = fmt18(usdcHex) + " USDC";
+}
+
+async function connectBsc(provider, name) {
+  const out = document.getElementById("out1");
+  try {
+    ACTIVE_PROVIDER = provider || ACTIVE_PROVIDER || window.ethereum;
+    ACTIVE_PROVIDER_NAME = name || ACTIVE_PROVIDER_NAME || "Wallet";
+    renderWalletButtons();
+    if (!ACTIVE_PROVIDER) throw new Error("未检测到钱包");
+    const accs = await ACTIVE_PROVIDER.request({ method: "eth_requestAccounts" });
+    ACCOUNT = accs[0];
+    try {
+      await ACTIVE_PROVIDER.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
+    } catch (e) {
+      if (e && e.code === 4902) {
+        await ACTIVE_PROVIDER.request({
+          method: "wallet_addEthereumChain",
+          params: [{ chainId: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: [BSC_RPC], blockExplorerUrls: ["https://bscscan.com"] }],
+        });
+      }
+    }
+    await requireBsc56();
+    await refreshBalances();
+    out.textContent = `已连接 [${ACTIVE_PROVIDER_NAME}] BSC 主网: ${ACCOUNT}`;
+  } catch (err) {
+    out.textContent = "错误: " + (err.message || err);
+  }
+}
+
+async function waitReceipt(txHash, outEl) {
+  outEl.textContent += `\n已广播交易: ${txHash}\n等待 BSC 出块确认...`;
+  for (let i = 0; i < 45; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const rec = await rpcCall("eth_getTransactionReceipt", [txHash]);
+    if (rec) {
+      if (rec.status !== "0x1") throw new Error("链上交易失败 (status=" + rec.status + ")");
+      return rec;
+    }
+  }
+  throw new Error("确认超时，请到 BscScan 查看 tx: " + txHash);
+}
+
+async function deployVault() {
+  const out = document.getElementById("out2");
+  try {
+    if (!ART) throw new Error("build_artifact.json 尚未加载完成");
+    const from = await requireBsc56();
+    out.textContent = `请在 [${ACTIVE_PROVIDER_NAME}] 确认部署交易...`;
+    const txHash = await ACTIVE_PROVIDER.request({ method: "eth_sendTransaction", params: [{ from, data: ART.deploy_data }] });
+    const rec = await waitReceipt(txHash, out);
+    const addr = rec.contractAddress;
+    document.getElementById("deployedVault").value = addr;
+    updateFinalLinks();
+    await refreshBalances();
+    out.textContent = `部署成功！\nContract Address: ${addr}\nTx Hash: ${txHash}`;
+  } catch (err) {
+    out.textContent = "部署未完成: " + (err.message || err);
+  }
+}
+
+async function approveUsdc() {
+  const out = document.getElementById("out3");
+  try {
+    const vault = document.getElementById("deployedVault").value.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) throw new Error("请先完成第 2 步或填入合法的合约地址");
+    const from = await requireBsc56();
+    const data = ART.sig_approve + pad64(vault) + to18WeiHex(document.getElementById("fundAmt").value);
+    out.textContent = `请在 [${ACTIVE_PROVIDER_NAME}] 确认 USDC approve 授权...`;
+    const txHash = await ACTIVE_PROVIDER.request({ method: "eth_sendTransaction", params: [{ from, to: ART.token, data }] });
+    await waitReceipt(txHash, out);
+    out.textContent = `USDC approve 成功！现在点第 4 步注入欢迎金池。\nTx: ${txHash}`;
+  } catch (err) {
+    out.textContent = "授权失败: " + (err.message || err);
+  }
+}
+
+async function fundPool() {
+  const out = document.getElementById("out3");
+  try {
+    const vault = document.getElementById("deployedVault").value.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) throw new Error("请先填入合法的 Vault 合约地址");
+    const from = await requireBsc56();
+    const data = ART.sig_fund + to18WeiHex(document.getElementById("fundAmt").value);
+    out.textContent = `请在 [${ACTIVE_PROVIDER_NAME}] 确认 fundWelcomePool 注资交易...`;
+    const txHash = await ACTIVE_PROVIDER.request({ method: "eth_sendTransaction", params: [{ from, to: vault, data }] });
+    await waitReceipt(txHash, out);
+    await refreshBalances();
+    out.textContent = `注入成功！欢迎金池已生效。\nTx: ${txHash}\n点上方“复制合约地址”发给我即可！`;
+  } catch (err) {
+    out.textContent = "注入失败: " + (err.message || err);
+  }
+}
+
+function copyVaultAddr() {
+  const el = document.getElementById("deployedVault");
+  if (!el.value.trim()) return;
+  el.select();
+  navigator.clipboard?.writeText(el.value.trim());
+}
+
+function updateFinalLinks() {
+  const vault = document.getElementById("deployedVault").value.trim();
+  const box = document.getElementById("finalLinks");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) return;
+  const dappUrl = `https://collec.github.io/agentvault-ai/?vault=${vault}`;
+  box.innerHTML = `<div>合约地址: <code>${vault}</code></div><div>BscScan: <a target="_blank" href="https://bscscan.com/address/${vault}">https://bscscan.com/address/${vault}</a></div><div>线上 DApp 预绑定链接: <a target="_blank" href="${dappUrl}">${dappUrl}</a></div>`;
+}
+
+discoverProviders();
+setTimeout(discoverProviders, 600);
+fetch("./build_artifact.json").then((r) => r.json()).then((d) => {
+  ART = d;
+  window.__ARTIFACT_LOADED__ = true;
+}).catch((e) => {
+  document.getElementById("out2").textContent = "加载 build_artifact.json 失败: " + e;
+});
+</script>
+</body>
+</html>
