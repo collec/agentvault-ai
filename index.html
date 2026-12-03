@@ -41,7 +41,7 @@
       <p>Zero-Approval .ai Welcome Rewards · Handle-Routed AI Agent Treasury (Chain 56)</p>
     </div>
     <div class="row" style="margin-top:0">
-      <input id="vaultAddr" style="width:260px" placeholder="Vault Address (0x... after BSC deploy)" />
+      <input id="vaultAddr" style="width:260px" value="0x0d600285e6cd35945357ba464e940a767efb95e4" placeholder="Vault Address (0x... after BSC deploy)" />
       <button class="btn" id="connectBtn" onclick="connectWallet()">连接钱包 / Connect Wallet</button>
     </div>
   </div>
@@ -101,9 +101,11 @@
     <h3 style="margin-top:0">.ai Escrow Bounties &amp; Binance Square Post Kit</h3>
     <div id="bountyList"></div>
     <label>币安广场 (binance.com/square) 一键复制发帖文案（用于吸引 30+ 真人 .ai 钱包打卡）</label>
-    <textarea id="squarePost" rows="5" readonly>我在 BNB Chain 部署了开源零授权实验合约 AgentVault.ai（BscScan 已开源验证，0 approve 授权、不签名不明消息，绝对不碰钱包资产）。
+    <textarea id="squarePost" rows="6" readonly>我在 BNB Chain 部署了开源零授权实验合约 AgentVault.ai（BscScan 已提交开源验证，0 approve 授权、不签名不明消息，绝对不碰钱包资产）。
 如果你已经在币安钱包领了 .ai Agent ID，欢迎连钱包一键打卡，自动领走 0.10 USDC 新手体验金（实测仅需几分钱 BNB Gas，领完倒赚）。
-开源仓库 + 合约地址：[填入BscScan地址]
+一键领奖官网：https://collec.github.io/agentvault-ai/
+合约地址：https://bscscan.com/address/0x0d600285e6cd35945357ba464e940a767efb95e4
+开源仓库：https://github.com/collec/agentvault-ai
 #AgentID #BinanceWallet #BNBChain</textarea>
     <div class="row">
       <button class="btn" onclick="copySquarePost()">复制币安广场文案</button>

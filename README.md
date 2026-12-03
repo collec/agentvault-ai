@@ -3,7 +3,8 @@
 **Target Program**: Binance Wallet & BNB Chain **Agent ID Hackathon** (`60,000 USDC` prize pool · Deadline **Dec 9, 2026 08:00 UTC**).
 
 **Live Serverless Web3 Console**: [https://collec.github.io/agentvault-ai/](https://collec.github.io/agentvault-ai/)  
-*(Append `?vault=0xYourDeployedVaultAddress` after deploying to bind live on-chain telemetry directly in any browser.)*
+**Live BSC Mainnet Vault (`Chain ID: 56`)**: [`0x0d600285e6cd35945357ba464e940a767efb95e4`](https://bscscan.com/address/0x0d600285e6cd35945357ba464e940a767efb95e4)  
+*(Pre-bound on the live Web3 Console; append `?vault=0x...` to override.)*
 
 ---
 
